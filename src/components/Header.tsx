@@ -1,8 +1,16 @@
 interface HeaderProps {
   totalItems: number
+  totalOrders: number
+  activeTab: 'shop' | 'orders'
+  onTabChange: (tab: 'shop' | 'orders') => void
 }
 
-export function Header({ totalItems }: HeaderProps) {
+export function Header({
+  totalItems,
+  totalOrders,
+  activeTab,
+  onTabChange,
+}: HeaderProps) {
   return (
     <header className="header">
       <div className="header-brand">
@@ -22,9 +30,29 @@ export function Header({ totalItems }: HeaderProps) {
           <p>Tienda Pokémon · AWS Workshop Demo</p>
         </div>
       </div>
-      <div className="cart-badge">
-        <span className="cart-badge-dot" />
-        {totalItems} en el carrito
+
+      <div className="header-actions">
+        <nav className="header-nav" aria-label="Navegación">
+          <button
+            type="button"
+            className={`nav-btn ${activeTab === 'shop' ? 'nav-btn-active' : ''}`}
+            onClick={() => onTabChange('shop')}
+          >
+            Tienda
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeTab === 'orders' ? 'nav-btn-active' : ''}`}
+            onClick={() => onTabChange('orders')}
+          >
+            Mis Pedidos ({totalOrders})
+          </button>
+        </nav>
+
+        <div className="cart-badge">
+          <span className="cart-badge-dot" />
+          {totalItems} en el carrito
+        </div>
       </div>
     </header>
   )

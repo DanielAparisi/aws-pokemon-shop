@@ -10,6 +10,24 @@ export interface CartItem extends Pokemon {
   quantity: number
 }
 
+export type OrderStatus = 'Pendiente' | 'Preparando' | 'Enviado' | 'Entregado'
+
+export const ORDER_STATUS_FLOW: OrderStatus[] = [
+  'Pendiente',
+  'Preparando',
+  'Enviado',
+  'Entregado',
+]
+
+export interface Order {
+  id: string
+  customerName: string
+  createdAt: string
+  items: CartItem[]
+  total: number
+  status: OrderStatus
+}
+
 export interface PokeApiListResponse {
   results: { name: string; url: string }[]
 }

@@ -19,8 +19,13 @@ export function CartItemRow({ item, onRemove }: CartItemRowProps) {
         type="button"
         className="btn-remove"
         onClick={() => onRemove(item.id)}
+        aria-label={
+          item.quantity > 1
+            ? `Quitar una unidad de ${item.name}`
+            : `Eliminar ${item.name} del carrito`
+        }
       >
-        Borrar
+        {item.quantity > 1 ? '-1' : 'Borrar'}
       </button>
     </li>
   )

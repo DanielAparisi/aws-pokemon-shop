@@ -2,23 +2,48 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import { Cart } from './components/Cart'
 import { Header } from './components/Header'
+import { OrdersList } from './components/OrdersList'
 import { PokemonCatalog } from './components/PokemonCatalog'
-import type {
-  CartItem,
-  PokeApiDetailResponse,
-  PokeApiListResponse,
-  Pokemon,
+import {
+  ORDER_STATUS_FLOW,
+  type CartItem,
+  type Order,
+  type PokeApiDetailResponse,
+  type PokeApiListResponse,
+  type Pokemon,
 } from './types/pokemon'
 
 const POKEMON_LIMIT = 12
+const ORDERS_STORAGE_KEY = 'pokeshop_orders'
+
+function loadStoredOrders(): Order[] {
+  try {
+    const raw = localStorage.getItem(ORDERS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? (parsed as Order[]) : []
+  } catch {
+    return []
+  }
+}
 
 function App() {
   const [pokemons, setPokemons] = useState<Pokemon[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
+  const [orders, setOrders] = useState<Order[]>(loadStoredOrders)
+  const [activeTab, setActiveTab] = useState<'shop' | 'orders'>('shop')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [checkoutSuccess, setCheckoutSuccess] = useState(false)
+  const [lastOrderId, setLastOrderId] = useState<string | null>(null)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [orders])
 
   useEffect(() => {
     let cancelled = false
@@ -79,7 +104,7 @@ function App() {
   }, [])
 
   function addToCart(pokemon: Pokemon) {
-    setCheckoutSuccess(false)
+    setLastOrderId(null)
     setCart((prev) => {
       const existing = prev.find((item) => item.id === pokemon.id)
       if (existing) {
@@ -94,16 +119,60 @@ function App() {
   }
 
   function removeFromCart(id: number) {
-    setCart((prev) => prev.filter((item) => item.id !== id))
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.id === id ? { ...item, quantity: item.quantity - 1 } : item
+        )
+        .filter((item) => item.quantity > 0)
+    )
   }
 
   function clearCart() {
     setCart([])
   }
 
-  function handleCheckout() {
+  function handleCheckout(customerName: string) {
+    if (cart.length === 0) return
+
+    const orderId = `PED-${Date.now().toString().slice(-6)}`
+    const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
+    const createdAt = new Date().toLocaleString('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+
+    const newOrder: Order = {
+      id: orderId,
+      customerName: customerName.trim() || 'Entrenador',
+      createdAt,
+      items: cart.map((item) => ({ ...item })),
+      total,
+      status: 'Pendiente',
+    }
+
+    setOrders((prev) => [newOrder, ...prev])
     setCart([])
-    setCheckoutSuccess(true)
+    setLastOrderId(orderId)
+  }
+
+  function handleAdvanceOrderStatus(orderId: string) {
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.id !== orderId) return order
+        const currentIndex = ORDER_STATUS_FLOW.indexOf(order.status)
+        if (currentIndex < 0 || currentIndex >= ORDER_STATUS_FLOW.length - 1) {
+          return order
+        }
+        return {
+          ...order,
+          status: ORDER_STATUS_FLOW[currentIndex + 1],
+        }
+      })
+    )
   }
 
   const filteredPokemons = pokemons.filter((p) =>
@@ -118,27 +187,43 @@ function App() {
 
   return (
     <div className="app">
-      <Header totalItems={totalItems} />
+      <Header
+        totalItems={totalItems}
+        totalOrders={orders.length}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
 
-      <main className="layout">
-        <PokemonCatalog
-          pokemons={filteredPokemons}
-          search={search}
-          loading={loading}
-          error={error}
-          onSearchChange={setSearch}
-          onAddToCart={addToCart}
-        />
+      {activeTab === 'shop' ? (
+        <main className="layout">
+          <PokemonCatalog
+            pokemons={filteredPokemons}
+            search={search}
+            loading={loading}
+            error={error}
+            onSearchChange={setSearch}
+            onAddToCart={addToCart}
+          />
 
-        <Cart
-          items={cart}
-          totalPrice={totalPrice}
-          checkoutSuccess={checkoutSuccess}
-          onRemoveItem={removeFromCart}
-          onClearCart={clearCart}
-          onCheckout={handleCheckout}
-        />
-      </main>
+          <Cart
+            items={cart}
+            totalPrice={totalPrice}
+            lastOrderId={lastOrderId}
+            onRemoveItem={removeFromCart}
+            onClearCart={clearCart}
+            onCheckout={handleCheckout}
+            onViewOrders={() => setActiveTab('orders')}
+          />
+        </main>
+      ) : (
+        <main>
+          <OrdersList
+            orders={orders}
+            onAdvanceStatus={handleAdvanceOrderStatus}
+            onBackToShop={() => setActiveTab('shop')}
+          />
+        </main>
+      )}
     </div>
   )
 }

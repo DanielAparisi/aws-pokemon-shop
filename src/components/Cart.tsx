@@ -1,23 +1,33 @@
+import { useState } from 'react'
 import type { CartItem } from '../types/pokemon'
 import { CartItemRow } from './CartItemRow'
 
 interface CartProps {
   items: CartItem[]
   totalPrice: number
-  checkoutSuccess: boolean
+  lastOrderId: string | null
   onRemoveItem: (id: number) => void
   onClearCart: () => void
-  onCheckout: () => void
+  onCheckout: (customerName: string) => void
+  onViewOrders: () => void
 }
 
 export function Cart({
   items,
   totalPrice,
-  checkoutSuccess,
+  lastOrderId,
   onRemoveItem,
   onClearCart,
   onCheckout,
+  onViewOrders,
 }: CartProps) {
+  const [customerName, setCustomerName] = useState('')
+
+  function handleSubmit() {
+    onCheckout(customerName)
+    setCustomerName('')
+  }
+
   return (
     <aside className="cart">
       <h2>Tu Carrito</h2>
@@ -41,13 +51,25 @@ export function Cart({
               <span>Total</span>
               <span>${totalPrice}</span>
             </div>
+
+            <label className="cart-customer-label">
+              <span>Nombre del entrenador</span>
+              <input
+                type="text"
+                className="cart-customer-input"
+                placeholder="Ej. Ash Ketchum (opcional)"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
+            </label>
+
             <div className="cart-actions">
               <button
                 type="button"
                 className="btn-checkout"
-                onClick={onCheckout}
+                onClick={handleSubmit}
               >
-                Comprar
+                Confirmar pedido
               </button>
               <button
                 type="button"
@@ -61,8 +83,17 @@ export function Cart({
         </>
       )}
 
-      {checkoutSuccess && (
-        <div className="checkout-msg">¡Compra realizada con éxito!</div>
+      {lastOrderId && (
+        <div className="checkout-msg">
+          <p>Pedido {lastOrderId} creado con éxito.</p>
+          <button
+            type="button"
+            className="btn-view-orders"
+            onClick={onViewOrders}
+          >
+            Ver estado del pedido
+          </button>
+        </div>
       )}
     </aside>
   )
