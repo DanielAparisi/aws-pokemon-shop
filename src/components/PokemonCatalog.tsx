@@ -22,13 +22,26 @@ export function PokemonCatalog({
     <section>
       <div className="catalog-header">
         <h2>Catálogo</h2>
-        <input
-          type="text"
-          className="search-input"
-          placeholder="Buscar Pokémon..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-        />
+        <div className="search-wrapper">
+          <svg
+            className="search-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Buscar Pokémon..."
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+        </div>
       </div>
 
       {loading && (
